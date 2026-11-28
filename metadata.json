@@ -1,0 +1,8 @@
+{
+  "name": "AeroShield",
+  "description": "GenAI-powered winter smog and urban air pollution defense assistant for families and communities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
