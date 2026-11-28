@@ -89,6 +89,7 @@ export default function App() {
     source: 'open-meteo' | 'offline-baseline';
   } | null>(null);
   const [isLoadingLiveAqi, setIsLoadingLiveAqi] = useState<boolean>(false);
+  const [networkNotice, setNetworkNotice] = useState<string | null>(null);
 
   const t = TRANSLATIONS[language];
 
@@ -131,22 +132,45 @@ export default function App() {
 
   const fetchLiveAqi = async (targetLocationId: string) => {
     setIsLoadingLiveAqi(true);
+    setNetworkNotice(null);
     try {
       const res = await fetch(`/api/aqi?locationId=${encodeURIComponent(targetLocationId)}`);
-      if (!res.ok) return;
+      if (!res.ok) {
+        setNetworkNotice('Showing verified offline station baseline while live sync reconnects.');
+        return;
+      }
       const data = await res.json();
       if (data && typeof data.aqi === 'number') {
         setLiveReading(data);
       }
     } catch {
-      // Keep baseline station data seamlessly on transient network failure
+      setNetworkNotice('Showing verified offline station baseline while live sync reconnects.');
     } finally {
       setIsLoadingLiveAqi(false);
     }
   };
 
   useEffect(() => {
-    void fetchLiveAqi(stationId);
+    let active = true;
+    fetch(`/api/aqi?locationId=${encodeURIComponent(stationId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data && typeof data.aqi === 'number') {
+          setLiveReading(data);
+          setNetworkNotice(null);
+        } else {
+          setNetworkNotice('Showing verified offline station baseline while live sync reconnects.');
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setNetworkNotice('Showing verified offline station baseline while live sync reconnects.');
+        }
+      });
+    return () => {
+      active = false;
+    };
   }, [stationId]);
 
   useEffect(() => {
@@ -169,7 +193,6 @@ export default function App() {
   // Fetch initial community wall posts from backend
   useEffect(() => {
     let active = true;
-    setCommunityLoading(true);
     fetch('/api/community')
       .then((res) => res.json())
       .then((data) => {
@@ -182,7 +205,9 @@ export default function App() {
         }
       })
       .catch(() => {
-        // Keep empty list gracefully if unreachable
+        if (active) {
+          setNetworkNotice('Community feed is currently offline; you can still use Defense Shield & Impact Lens.');
+        }
       })
       .finally(() => {
         if (active) setCommunityLoading(false);
@@ -360,6 +385,7 @@ export default function App() {
           >
             <button
               type="button"
+              aria-current={activeSection === 'shield' ? 'page' : undefined}
               onClick={() => setActiveSection('shield')}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeSection === 'shield'
@@ -371,6 +397,7 @@ export default function App() {
             </button>
             <button
               type="button"
+              aria-current={activeSection === 'impact' ? 'page' : undefined}
               onClick={() => setActiveSection('impact')}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeSection === 'impact'
@@ -382,6 +409,7 @@ export default function App() {
             </button>
             <button
               type="button"
+              aria-current={activeSection === 'hacks' ? 'page' : undefined}
               onClick={() => setActiveSection('hacks')}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeSection === 'hacks'
@@ -393,6 +421,7 @@ export default function App() {
             </button>
             <button
               type="button"
+              aria-current={activeSection === 'community' ? 'page' : undefined}
               onClick={() => setActiveSection('community')}
               className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeSection === 'community'
@@ -485,6 +514,23 @@ export default function App() {
             </div>
           </div>
         </div>
+
+        {networkNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-3"
+          >
+            <span>{networkNotice}</span>
+            <button
+              type="button"
+              onClick={() => void fetchLiveAqi(stationId)}
+              className="font-semibold underline hover:text-amber-950 shrink-0 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* Always show Station Intelligence Selector at top of Shield & Impact views */}
         {(activeSection === 'shield' || activeSection === 'impact') && (

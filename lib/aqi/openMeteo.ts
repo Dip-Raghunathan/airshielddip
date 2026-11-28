@@ -294,8 +294,8 @@ export async function getAqiReading(
         if (typeof weatherPayload.current?.wind_speed_10m === 'number') {
           windSpeed = Number(weatherPayload.current.wind_speed_10m.toFixed(1));
         }
-      } catch {
-        // Keep baseline meteorology if weather payload cannot parse
+      } catch (weatherErr) {
+        console.warn('Open-Meteo weather parse fallback:', weatherErr instanceof Error ? weatherErr.message : 'unknown');
       }
     }
 
@@ -337,7 +337,8 @@ export async function getAqiReading(
     });
 
     return reading;
-  } catch {
+  } catch (err) {
+    console.warn('Open-Meteo live AQI fetch fallback:', err instanceof Error ? err.message : 'unknown');
     return buildBaselineReading(location, now);
   }
 }

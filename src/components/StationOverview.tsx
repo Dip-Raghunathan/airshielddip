@@ -140,7 +140,10 @@ export const StationOverview: React.FC<StationOverviewProps> = ({
       {/* Main Telemetry Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Primary AQI & WHO Comparison Card */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+        <div
+          aria-live="polite"
+          className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col justify-between"
+        >
           <div>
             <div className="flex items-baseline justify-between gap-4">
               <div>
@@ -173,7 +176,14 @@ export const StationOverview: React.FC<StationOverviewProps> = ({
                   {whoMultiple}× safe limit
                 </span>
               </div>
-              <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                role="progressbar"
+                aria-label="PM2.5 level relative to WHO 24-hour safe limit"
+                aria-valuemin={0}
+                aria-valuemax={320}
+                aria-valuenow={Math.min(320, activeStation.pm25)}
+                className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"
+              >
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${aqiMeta.barClass}`}
                   style={{ width: `${whoBarPct}%` }}

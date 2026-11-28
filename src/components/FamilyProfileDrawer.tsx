@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Users, Check } from 'lucide-react';
 import {
   CommuteMode,
@@ -41,8 +41,11 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
   profile,
   onChangeProfile,
 }) => {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    closeBtnRef.current?.focus();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -62,12 +65,18 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="family-profile-title"
     >
-      <div className="w-full max-w-md bg-white h-full border-l border-slate-200 flex flex-col justify-between overflow-y-auto">
+      <button
+        type="button"
+        aria-label="Close family profile backdrop"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs cursor-default"
+      />
+      <div className="relative z-10 w-full max-w-md bg-white h-full border-l border-slate-200 flex flex-col justify-between overflow-y-auto">
         <div className="p-5 sm:p-6 space-y-6">
           <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
@@ -82,12 +91,13 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
               </div>
             </div>
             <button
+              ref={closeBtnRef}
               type="button"
               onClick={onClose}
               aria-label="Close family profile"
               className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 

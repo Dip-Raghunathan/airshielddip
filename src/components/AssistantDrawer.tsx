@@ -1,5 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Send, Sparkles, AlertCircle, ShieldAlert } from 'lucide-react';
+import {
+  X,
+  Send,
+  Sparkles,
+  AlertCircle,
+  ShieldAlert,
+  ImagePlus,
+  Trash2,
+} from 'lucide-react';
 import {
   ChatMessage,
   FamilyProfile,
@@ -17,6 +25,16 @@ interface AssistantDrawerProps {
   t: TranslationBundle;
 }
 
+interface PendingImage {
+  name: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  base64Data: string;
+  previewUrl: string;
+}
+
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
+
 export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
   open,
   onClose,
@@ -29,7 +47,11 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
+  const [lastGrounding, setLastGrounding] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -39,6 +61,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    closeBtnRef.current?.focus();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -48,21 +71,58 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
 
   if (!open) return null;
 
+  const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setErrorMsg(null);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setErrorMsg('Please attach a JPEG, PNG, or WebP photo (e.g., outdoor haze or filter panel).');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setErrorMsg('Image exceeds 2 MB. Please select a smaller photo.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = dataUrl.indexOf(',');
+      if (commaIdx === -1) return;
+      const base64Data = dataUrl.slice(commaIdx + 1);
+      setPendingImage({
+        name: file.name,
+        mimeType: file.type as PendingImage['mimeType'],
+        base64Data,
+        previewUrl: dataUrl,
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
   const sendMessage = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
 
     setErrorMsg(null);
+    const attached = pendingImage;
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
-      content: trimmed,
+      content: attached ? `[Photo attached: ${attached.name}]\n${trimmed}` : trimmed,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    const priorHistory = messages.slice(-6).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    setMessages([...messages, userMsg]);
     setInput('');
+    setPendingImage(null);
     setSending(true);
 
     try {
@@ -71,8 +131,12 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: trimmed,
-          history: nextHistory.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+          history: priorHistory,
+          imageAttachment: attached
+            ? { mimeType: attached.mimeType, base64Data: attached.base64Data }
+            : undefined,
           station: {
+            id: station.id,
             name: station.name,
             city: station.city,
             region: station.region,
@@ -102,6 +166,15 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
         throw new Error(data.error || 'Unable to get guidance right now.');
       }
 
+      if (data.groundingMetadata) {
+        const g = data.groundingMetadata;
+        setLastGrounding(
+          `Grounded in ${g.locationName} (AQI ${g.aqi}, ${g.pm25} µg/m³ PM2.5${
+            g.usedMultimodalImage ? ', Multimodal photo' : ''
+          })`
+        );
+      }
+
       const assistantMsg: ChatMessage = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
@@ -128,12 +201,18 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="assistant-drawer-title"
     >
-      <div className="w-full max-w-lg bg-white h-full border-l border-slate-200 flex flex-col">
+      <button
+        type="button"
+        aria-label="Close assistant backdrop"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-900/35 backdrop-blur-xs cursor-default"
+      />
+      <div className="relative z-10 w-full max-w-lg bg-white h-full border-l border-slate-200 flex flex-col">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-200 flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
@@ -151,6 +230,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close assistant"
@@ -166,7 +246,8 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
             <div className="space-y-3">
               <div className="bg-white border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed">
                 Ask anything about navigating today’s air quality in{' '}
-                <span className="font-semibold text-slate-900">{station.name}</span>. Every answer
+                <span className="font-semibold text-slate-900">{station.name}</span>—or attach a
+                photo of outdoor haze or your filter panel for multimodal guidance. Every answer
                 factors in your household profile and current thermal inversion height ({station.mixingLayerM}m).
               </div>
 
@@ -208,6 +289,12 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
             </div>
           ))}
 
+          {lastGrounding && messages.length > 0 && !sending && (
+            <div className="text-[11px] font-mono text-slate-500 px-1">
+              {lastGrounding}
+            </div>
+          )}
+
           {sending && (
             <div className="flex items-start">
               <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 text-xs text-slate-500">
@@ -234,6 +321,27 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
             <span>{t.assistant.disclaimer}</span>
           </div>
 
+          {pendingImage && (
+            <div className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src={pendingImage.previewUrl}
+                  alt="Attached smog or filter preview"
+                  className="w-8 h-8 rounded object-cover shrink-0 border border-slate-200"
+                />
+                <span className="truncate font-medium">{pendingImage.name}</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Remove attached photo"
+                onClick={() => setPendingImage(null)}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center text-slate-500 hover:text-rose-700 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -241,6 +349,22 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
             }}
             className="flex items-center gap-2"
           >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleImagePick}
+              aria-label="Attach haze or filter photo"
+              className="sr-only"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Attach haze or filter photo for multimodal check"
+              className="min-h-[44px] min-w-[44px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <ImagePlus className="w-4 h-4" aria-hidden="true" />
+            </button>
             <input
               type="text"
               value={input}

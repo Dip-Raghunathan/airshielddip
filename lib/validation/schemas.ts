@@ -54,6 +54,21 @@ export const RoutineRequestSchema = z.object({
   focusNote: z.string().trim().max(200).optional().default(''),
 });
 
+export const ChatHistoryItemSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().trim().min(1).max(1500),
+});
+
+export const ImageAttachmentSchema = z.object({
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+  base64Data: z
+    .string()
+    .trim()
+    .min(16)
+    .max(2_800_000, 'Image attachment exceeds 2 MB limit')
+    .regex(/^[A-Za-z0-9+/=]+$/, 'Invalid base64 image payload'),
+});
+
 export const ChatRequestSchema = z.object({
   question: z
     .string()
@@ -68,6 +83,8 @@ export const ChatRequestSchema = z.object({
     .regex(/^[a-z0-9-]+$/i, 'Invalid locationId format'),
   familyProfile: FamilyProfileSchema,
   language: z.enum(['en', 'hi', 'bn']).optional().default('en'),
+  history: z.array(ChatHistoryItemSchema).max(6).optional().default([]),
+  imageAttachment: ImageAttachmentSchema.optional(),
 });
 
 export const RoutineHourSchema = z.object({
@@ -120,6 +137,8 @@ export const LegacyRoutineRequestSchema = z.object({
 
 export const LegacyChatRequestSchema = z.object({
   message: z.string().trim().min(1, 'Message is required').max(500),
+  history: z.array(ChatHistoryItemSchema).max(6).optional().default([]),
+  imageAttachment: ImageAttachmentSchema.optional(),
   station: z
     .object({
       id: z.string().trim().min(1).max(64).regex(/^[a-z0-9-]+$/i).optional(),

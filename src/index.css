@@ -30,7 +30,11 @@ input[type="range"].aeroshield-slider {
   height: 6px;
   border-radius: 9999px;
   background: #e2e8f0;
-  outline: none;
+}
+
+input[type="range"].aeroshield-slider:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 4px;
 }
 
 input[type="range"].aeroshield-slider::-webkit-slider-thumb {

@@ -17,8 +17,8 @@ AeroShield translates raw AQI telemetry into actionable family defense through t
 2. **Impact Lens (Exposure & Emissions Calculator) + Frugal Hacks Lab:**
    - Quantifies **Toxic PM2.5 Avoided (µg)**, **Passive Cigarettes Shielded** (Berkeley Earth equivalence), **Tailpipe Exhaust Spared (g)**, **Urban Tree Relief**, and a **0–100 Clean Air Shield Readiness Score**.
    - Connects directly to 4 low-cost, science-backed household interventions (**DIY Corsi-Rosenthal Box**, **Wet Mopping**, **Door & Window Draft Sealing**, and **Kitchen Exhaust Control**).
-3. **Multilingual GenAI Advisor & Community Wall:**
-   - **Ask AeroShield** injects live station AQI, mixing-layer state, and family profile context into guarded Gemini Q&A (with prompt-injection filtering and strict non-medical air-hygiene boundaries).
+3. **Multilingual & Multimodal GenAI Advisor + Community Wall:**
+   - **Ask AeroShield** injects live station AQI, mixing-layer state, multi-turn conversation history, optional **multimodal haze/filter photo inspection** (`image/jpeg`, `image/png`, `image/webp`), and family profile context into guarded Gemini Q&A (with prompt-injection filtering, `safetySettings`, and strict non-medical air-hygiene boundaries).
    - **Community Wall** enables neighborhoods to post and cheer micro-actions (Metro switches, guard heaters, society wet-mopping, school carpools).
 
 ---
@@ -26,21 +26,22 @@ AeroShield translates raw AQI telemetry into actionable family defense through t
 ## Architecture
 
 ```text
-├── server.ts                  # Express + Vite dev/prod server, validated REST API
+├── server.ts                    # Vite dev / static prod entrypoint mounting createApiApp()
 ├── lib/
-│   ├── ai/gemini.ts           # @google/genai client, prompt guardrails, offline fallback
-│   ├── aqi/openMeteo.ts       # Live Open-Meteo sync, CPCB AQI sub-index, 300s TTL cache
-│   ├── calculator/impact.ts   # Deterministic pulmonary & emission formulas
+│   ├── ai/gemini.ts             # @google/genai client, multimodal/history, guardrails & fallbacks
+│   ├── aqi/openMeteo.ts         # Live Open-Meteo sync, CPCB AQI sub-index, 300s TTL cache
+│   ├── calculator/impact.ts     # Deterministic pulmonary & emission formulas
 │   ├── community/pledgeStore.ts # Seeded Indian community feed & cheer state
-│   ├── http/adapters.ts       # Pure payload & routine response adapters
-│   ├── locations/stations.ts  # 9 Indian monitoring stations with coarse coordinates
-│   ├── validation/schemas.ts  # Strict Zod request & AI output schemas
-│   └── types.ts               # Shared strict TypeScript domain types
+│   ├── http/app.ts              # Decoupled Express API factory, rate limiter & JSON error guard
+│   ├── http/adapters.ts         # Pure payload & routine response adapters
+│   ├── locations/stations.ts    # 9 Indian monitoring stations with coarse coordinates
+│   ├── validation/schemas.ts    # Strict Zod request & AI output schemas
+│   └── types.ts                 # Shared strict TypeScript domain types
 └── src/
-    ├── App.tsx                # Dual-lens UI, live sync, English/Hindi/Bengali switcher
-    ├── components/            # Accessible, calm daylight UI sections & drawers
-    ├── data/                  # Station baselines, DIY hacks, i18n bundles
-    └── utils/                 # Frontend exposure math & routine engine
+    ├── App.tsx                  # Dual-lens UI, live sync, English/Hindi/Bengali switcher
+    ├── components/              # Accessible daylight UI sections, ErrorBoundary & drawers
+    ├── data/                    # Station baselines, DIY hacks, i18n bundles
+    └── utils/                   # Frontend exposure math & routine engine
 ```
 
 ---
@@ -61,11 +62,11 @@ npm install
 npm run dev      # Starts Express + Vite on http://localhost:3000
 ```
 
-### 3. Typecheck, Test & Production Build
+### 3. Typecheck, Lint, Test & Production Build
 
 ```bash
-npm run lint     # Strict TypeScript typechecking (tsc --noEmit)
-npm test         # Offline Vitest unit & adapter suite
+npm run lint     # Strict TypeScript (tsc --noEmit) + oxlint (React & jsx-a11y)
+npm test         # Offline Vitest unit & Express API integration suite (35 tests)
 npm run build    # Production Vite bundle into dist/
 npm start        # Runs production server (node server.ts)
 ```

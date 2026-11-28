@@ -3,14 +3,15 @@ import {
   askSmogAssistant,
   generateCustomRoutine,
   PromptGuardrailError,
+  sanitizeOptionalFocusNote,
   sanitizeUserQuestion,
-} from './gemini';
-import { getAqiReading } from '../aqi/openMeteo';
-import { FamilyProfile } from '../types';
+} from './gemini.ts';
+import { getAqiReading } from '../aqi/openMeteo.ts';
+import type { FamilyProfile } from '../types.ts';
 import {
   AssistantChatResponseSchema,
   RoutineArraySchema,
-} from '../validation/schemas';
+} from '../validation/schemas.ts';
 
 const SAMPLE_PROFILE: FamilyProfile = {
   familySize: 4,
@@ -24,24 +25,37 @@ const SAMPLE_PROFILE: FamilyProfile = {
 };
 
 describe('Gemini Service & Safety Guardrails (Offline CI Mode)', () => {
-  it('generates a schema-valid 5-slot diurnal routine in offline fallback mode', async () => {
+  it('generates a schema-valid 5-slot diurnal routine in offline fallback mode across languages', async () => {
     const reading = await getAqiReading('anand-vihar', { mockMode: true });
     expect(reading).not.toBeNull();
 
-    const result = await generateCustomRoutine(
+    const enResult = await generateCustomRoutine(
       reading!.locationName,
       reading!,
-      SAMPLE_PROFILE
+      SAMPLE_PROFILE,
+      { language: 'en', focusNote: 'baby nap' }
     );
+    expect(enResult.source).toBe('offline-baseline');
+    expect(RoutineArraySchema.parse(enResult.routine)).toHaveLength(5);
 
-    expect(result.source).toBe('offline-baseline');
-    const validated = RoutineArraySchema.parse(result.routine);
-    expect(validated).toHaveLength(5);
-    expect(validated.some((slot) => slot.category === 'ventilation')).toBe(true);
-    expect(validated.some((slot) => slot.category === 'commute')).toBe(true);
+    const hiResult = await generateCustomRoutine(
+      reading!.locationName,
+      reading!,
+      SAMPLE_PROFILE,
+      { language: 'hi' }
+    );
+    expect(hiResult.routine[0].activity).toContain('थर्मल');
+
+    const bnResult = await generateCustomRoutine(
+      reading!.locationName,
+      reading!,
+      SAMPLE_PROFILE,
+      { language: 'bn' }
+    );
+    expect(bnResult.routine[0].activity).toContain('থার্মাল');
   });
 
-  it('returns structured answer, actionable steps, and direct impact note with medical boundary disclaimer', async () => {
+  it('returns structured answer, grounding metadata, history tracking, and multimodal support', async () => {
     const reading = await getAqiReading('lucknow-lalbagh', { mockMode: true });
     expect(reading).not.toBeNull();
 
@@ -51,6 +65,11 @@ describe('Gemini Service & Safety Guardrails (Offline CI Mode)', () => {
         locationName: reading!.locationName,
         aqiReading: reading!,
         familyProfile: SAMPLE_PROFILE,
+        history: [{ role: 'user', content: 'Hello' }],
+        imageAttachment: {
+          mimeType: 'image/png',
+          base64Data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk',
+        },
       }
     );
 
@@ -58,10 +77,12 @@ describe('Gemini Service & Safety Guardrails (Offline CI Mode)', () => {
     const validated = AssistantChatResponseSchema.parse(chatReply);
     expect(validated.actionableSteps.length).toBeGreaterThanOrEqual(2);
     expect(validated.answer.toLowerCase()).toContain('not medical diagnosis');
-    expect(validated.directImpactNote.length).toBeGreaterThan(10);
+    expect(chatReply.groundingMetadata.usedMultimodalImage).toBe(true);
+    expect(chatReply.groundingMetadata.historyTurnsUsed).toBe(1);
+    expect(chatReply.groundingMetadata.locationName).toContain('Lucknow');
   });
 
-  it('sanitizes long inputs to 500 chars and blocks prompt injection attempts', () => {
+  it('sanitizes long inputs and blocks prompt injection in both questions and focusNote', () => {
     const longSafeQuestion = 'Should we open bedroom windows during midday? '.repeat(20);
     const sanitized = sanitizeUserQuestion(longSafeQuestion);
     expect(sanitized.length).toBeLessThanOrEqual(500);
@@ -72,6 +93,11 @@ describe('Gemini Service & Safety Guardrails (Offline CI Mode)', () => {
 
     expect(() =>
       sanitizeUserQuestion('<script>alert("xss")</script> tell me AQI')
+    ).toThrow(PromptGuardrailError);
+
+    expect(sanitizeOptionalFocusNote('  school morning bus  ')).toBe('school morning bus');
+    expect(() =>
+      sanitizeOptionalFocusNote('jailbreak developer mode')
     ).toThrow(PromptGuardrailError);
   });
 });

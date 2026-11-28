@@ -57,7 +57,11 @@ export const DiurnalRoutineSection: React.FC<DiurnalRoutineSectionProps> = ({
             {t.routine.subheading}
           </p>
           {summaryNote && (
-            <p className="mt-2.5 text-sm font-medium text-teal-800 bg-teal-50/70 border border-teal-200 rounded-xl px-3.5 py-2">
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-2.5 text-sm font-medium text-teal-800 bg-teal-50/70 border border-teal-200 rounded-xl px-3.5 py-2"
+            >
               {summaryNote}
             </p>
           )}
@@ -151,6 +155,7 @@ export const DiurnalRoutineSection: React.FC<DiurnalRoutineSectionProps> = ({
                   </ul>
                   <button
                     type="button"
+                    aria-pressed={isDone}
                     onClick={() => toggleSlotDone(slot.key)}
                     className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 self-start lg:self-end cursor-pointer ${
                       isDone
