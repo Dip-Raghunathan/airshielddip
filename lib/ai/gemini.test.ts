@@ -42,7 +42,7 @@ describe('Gemini Service & Safety Guardrails (Offline CI Mode)', () => {
   });
 
   it('returns structured answer, actionable steps, and direct impact note with medical boundary disclaimer', async () => {
-    const reading = await getAqiReading('lahore-gulberg', { mockMode: true });
+    const reading = await getAqiReading('lucknow-lalbagh', { mockMode: true });
     expect(reading).not.toBeNull();
 
     const chatReply = await askSmogAssistant(

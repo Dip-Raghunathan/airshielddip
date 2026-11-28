@@ -53,9 +53,9 @@ const communityPosts: CommunityPostRecord[] = [
   },
   {
     id: 'post-4',
-    author: 'Zainab & Tariq Siddiqui',
-    neighborhood: 'Gulberg III',
-    city: 'Lahore',
+    author: 'Priya & Arjun Deshmukh',
+    neighborhood: 'Sector 50',
+    city: 'Noida',
     category: 'community',
     message:
       'Replaced dry morning street sweeping in our lane with damp bucket mopping at 1 PM during solar mixing so toddlers aren’t walking through kicked-up soot.',

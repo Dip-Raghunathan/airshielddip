@@ -453,7 +453,7 @@ export default function App() {
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <Globe className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
             <div className="inline-flex items-center p-1 bg-white border border-slate-200 rounded-xl">
-              {(['en', 'hi', 'bn', 'ur'] as LanguageCode[]).map((code) => (
+              {(['en', 'hi', 'bn'] as LanguageCode[]).map((code) => (
                 <button
                   key={code}
                   type="button"

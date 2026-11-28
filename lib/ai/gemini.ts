@@ -31,7 +31,6 @@ const LANGUAGE_LABELS: Record<string, string> = {
   en: 'English',
   hi: 'Hindi (Devanagari)',
   bn: 'Bengali',
-  ur: 'Urdu',
 };
 
 /**

@@ -13,7 +13,7 @@ describe('Open-Meteo AQI & Inversion Service', () => {
     clearAqiCache();
   });
 
-  it('covers all major target cities including Delhi-NCR, Mumbai, Kolkata, Lucknow, Patna, Bengaluru, Lahore, and Dhaka', () => {
+  it('covers major Indian cities including Delhi-NCR, Mumbai, Kolkata, Lucknow, Patna, and Bengaluru', () => {
     const locations = listMonitoredLocations();
     const cities = new Set(locations.map((l) => l.city));
     expect(cities.has('Delhi-NCR')).toBe(true);
@@ -22,8 +22,6 @@ describe('Open-Meteo AQI & Inversion Service', () => {
     expect(cities.has('Lucknow')).toBe(true);
     expect(cities.has('Patna')).toBe(true);
     expect(cities.has('Bengaluru')).toBe(true);
-    expect(cities.has('Lahore')).toBe(true);
-    expect(cities.has('Dhaka')).toBe(true);
     expect(getMonitoredLocationById('anand-vihar')?.typicalHotspotFactor).toBeGreaterThan(1.2);
   });
 
@@ -102,7 +100,7 @@ describe('Open-Meteo AQI & Inversion Service', () => {
     const failingFetch: typeof fetch = async () => {
       throw new Error('Offline simulated');
     };
-    const fallbackReading = await getAqiReading('dhaka-gulshan', {
+    const fallbackReading = await getAqiReading('noida-sec62', {
       mockMode: false,
       fetchImpl: failingFetch,
       bypassCache: true,

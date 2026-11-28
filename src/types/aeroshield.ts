@@ -1,4 +1,4 @@
-export type LanguageCode = 'en' | 'hi' | 'bn' | 'ur';
+export type LanguageCode = 'en' | 'hi' | 'bn';
 
 export type AqiBand = 'moderate' | 'poor' | 'very-poor' | 'severe';
 

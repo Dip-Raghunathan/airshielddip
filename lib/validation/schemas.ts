@@ -50,7 +50,7 @@ export const RoutineRequestSchema = z.object({
     .max(64)
     .regex(/^[a-z0-9-]+$/i, 'Invalid locationId format'),
   familyProfile: FamilyProfileSchema,
-  language: z.enum(['en', 'hi', 'bn', 'ur']).optional().default('en'),
+  language: z.enum(['en', 'hi', 'bn']).optional().default('en'),
   focusNote: z.string().trim().max(200).optional().default(''),
 });
 
@@ -67,7 +67,7 @@ export const ChatRequestSchema = z.object({
     .max(64)
     .regex(/^[a-z0-9-]+$/i, 'Invalid locationId format'),
   familyProfile: FamilyProfileSchema,
-  language: z.enum(['en', 'hi', 'bn', 'ur']).optional().default('en'),
+  language: z.enum(['en', 'hi', 'bn']).optional().default('en'),
 });
 
 export const RoutineHourSchema = z.object({
