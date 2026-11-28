@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, Users, Check } from 'lucide-react';
 import {
   CommuteMode,
@@ -41,6 +41,15 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
   profile,
   onChangeProfile,
 }) => {
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const toggleCondition = (cond: RespiratoryCondition) => {
@@ -56,7 +65,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
       className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label="Family Vulnerability Profiler"
+      aria-labelledby="family-profile-title"
     >
       <div className="w-full max-w-md bg-white h-full border-l border-slate-200 flex flex-col justify-between overflow-y-auto">
         <div className="p-5 sm:p-6 space-y-6">
@@ -64,7 +73,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
             <div className="flex items-center gap-2.5">
               <Users className="w-5 h-5 text-teal-700" aria-hidden="true" />
               <div>
-                <h2 className="text-lg font-display font-bold text-slate-900">
+                <h2 id="family-profile-title" className="text-lg font-display font-bold text-slate-900">
                   Family Vulnerability Profile
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -112,6 +121,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
             </div>
             <button
               type="button"
+              aria-pressed={profile.hasInfants}
               onClick={() => onChangeProfile({ ...profile, hasInfants: !profile.hasInfants })}
               className={`w-full min-h-[48px] px-4 py-2.5 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
                 profile.hasInfants
@@ -124,6 +134,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
                 <div className="text-xs text-slate-500">Higher breathing rate near floor dust</div>
               </div>
               <span
+                aria-hidden="true"
                 className={`w-6 h-6 rounded-md flex items-center justify-center ${
                   profile.hasInfants ? 'bg-teal-700 text-white' : 'border border-slate-300'
                 }`}
@@ -134,6 +145,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
 
             <button
               type="button"
+              aria-pressed={profile.hasSeniors}
               onClick={() => onChangeProfile({ ...profile, hasSeniors: !profile.hasSeniors })}
               className={`w-full min-h-[48px] px-4 py-2.5 rounded-xl border text-left flex items-center justify-between cursor-pointer ${
                 profile.hasSeniors
@@ -146,6 +158,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
                 <div className="text-xs text-slate-500">Elevated cardiopulmonary sensitivity</div>
               </div>
               <span
+                aria-hidden="true"
                 className={`w-6 h-6 rounded-md flex items-center justify-center ${
                   profile.hasSeniors ? 'bg-teal-700 text-white' : 'border border-slate-300'
                 }`}
@@ -167,6 +180,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => toggleCondition(opt.value)}
                     className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
                       selected
@@ -175,7 +189,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
                     }`}
                   >
                     <span>{opt.label}</span>
-                    {selected && <Check className="w-3.5 h-3.5 text-teal-700" />}
+                    {selected && <Check className="w-3.5 h-3.5 text-teal-700" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -192,6 +206,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
                 <button
                   key={opt.value}
                   type="button"
+                  aria-pressed={profile.defaultCommute === opt.value}
                   onClick={() => onChangeProfile({ ...profile, defaultCommute: opt.value })}
                   className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium text-center transition-colors cursor-pointer ${
                     profile.defaultCommute === opt.value
@@ -215,6 +230,7 @@ export const FamilyProfileDrawer: React.FC<FamilyProfileDrawerProps> = ({
                 <button
                   key={opt.value}
                   type="button"
+                  aria-pressed={profile.purifierOwnership === opt.value}
                   onClick={() => onChangeProfile({ ...profile, purifierOwnership: opt.value })}
                   className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-medium text-center transition-colors cursor-pointer ${
                     profile.purifierOwnership === opt.value

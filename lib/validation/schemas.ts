@@ -93,3 +93,39 @@ export const CommunityPledgeCreateSchema = z.object({
   action: z.string().trim().min(5).max(320),
   impactScore: z.number().int().min(1).max(100).optional().default(15),
 });
+
+export const CommunityPostInputSchema = z.object({
+  author: z.string().trim().min(1, 'Author is required').max(60),
+  neighborhood: z.string().trim().min(1, 'Neighborhood is required').max(60),
+  city: z.string().trim().min(1, 'City is required').max(40),
+  category: z.enum(['transit', 'heating', 'cleaning', 'community']).optional().default('community'),
+  message: z.string().trim().min(2, 'Message is required').max(320),
+  impactNote: z.string().trim().max(80).optional(),
+});
+
+export const CommunityCheerSchema = z.object({
+  action: z.enum(['cheer', 'uncheer']).optional().default('cheer'),
+});
+
+export const LegacyRoutineRequestSchema = z.object({
+  station: z
+    .object({
+      id: z.string().trim().min(1).max(64).regex(/^[a-z0-9-]+$/i).optional(),
+    })
+    .optional(),
+  familyProfile: z.record(z.string(), z.unknown()).optional(),
+  language: z.enum(['en', 'hi', 'bn']).optional().default('en'),
+  focusNote: z.string().trim().max(200).optional().default(''),
+});
+
+export const LegacyChatRequestSchema = z.object({
+  message: z.string().trim().min(1, 'Message is required').max(500),
+  station: z
+    .object({
+      id: z.string().trim().min(1).max(64).regex(/^[a-z0-9-]+$/i).optional(),
+    })
+    .optional(),
+  familyProfile: z.record(z.string(), z.unknown()).optional(),
+  language: z.enum(['en', 'hi', 'bn']).optional().default('en'),
+});
+

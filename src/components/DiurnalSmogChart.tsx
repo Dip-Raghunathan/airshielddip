@@ -236,7 +236,7 @@ export const DiurnalSmogChart: React.FC<DiurnalSmogChartProps> = ({
             </text>
           ))}
 
-          {/* Interactive Hover/Tap Columns */}
+          {/* Interactive Hover/Tap/Keyboard Columns */}
           {curve.map((pt, idx) => {
             const colWidth = innerW / curve.length;
             const x = xForIndex(idx) - colWidth / 2;
@@ -248,9 +248,25 @@ export const DiurnalSmogChart: React.FC<DiurnalSmogChartProps> = ({
                 width={colWidth}
                 height={innerH}
                 fill="transparent"
-                className="cursor-pointer"
+                tabIndex={0}
+                role="button"
+                aria-label={`${pt.label}: PM2.5 ${pt.pm25} µg/m³, mixing height ${pt.mixingHeightM}m`}
+                className="cursor-pointer focus:outline-none"
                 onMouseEnter={() => setActiveIndex(idx)}
+                onFocus={() => setActiveIndex(idx)}
                 onClick={() => setActiveIndex(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setActiveIndex((prev) => Math.min(curve.length - 1, prev + 1));
+                  } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setActiveIndex((prev) => Math.max(0, prev - 1));
+                  } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveIndex(idx);
+                  }
+                }}
               />
             );
           })}
@@ -260,7 +276,7 @@ export const DiurnalSmogChart: React.FC<DiurnalSmogChartProps> = ({
       {/* Accessible Time Jump Controls */}
       <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
         <span>Tap or hover any hour on the curve to inspect inversion height</span>
-        <div className="flex items-center gap-1.5">
+        <div role="group" aria-label="Time jump presets" className="flex items-center gap-1.5">
           {[
             { label: '08:00 AM', idx: 8 },
             { label: '02:00 PM', idx: 14 },
@@ -269,6 +285,7 @@ export const DiurnalSmogChart: React.FC<DiurnalSmogChartProps> = ({
             <button
               key={preset.idx}
               type="button"
+              aria-pressed={activeIndex === preset.idx}
               onClick={() => setActiveIndex(preset.idx)}
               className={`px-2.5 py-1 rounded-md font-mono text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeIndex === preset.idx

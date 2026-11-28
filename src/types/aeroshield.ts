@@ -70,6 +70,7 @@ export interface ImpactInputs {
   oneWayDistanceKm: number;
   wetMopping: boolean;
   draftSealed: boolean;
+  kitchenExhaust?: boolean;
 }
 
 export interface ImpactResults {

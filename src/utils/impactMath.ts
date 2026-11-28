@@ -17,7 +17,10 @@ export function calculateImpact(
   inputs: ImpactInputs
 ): ImpactResults {
   const outdoorPm25 = station.pm25;
-  const baselineIoRatio = (inputs.draftSealed ? 0.56 : 0.78) * (inputs.wetMopping ? 0.88 : 1.0);
+  const baselineIoRatio =
+    (inputs.draftSealed ? 0.56 : 0.78) *
+    (inputs.wetMopping ? 0.88 : 1.0) *
+    (inputs.kitchenExhaust ? 0.92 : 1.0);
 
   let filtrationEfficiency = 0;
   if (inputs.filtration === 'diy_cr') filtrationEfficiency = 0.65;
@@ -69,12 +72,13 @@ export function calculateImpact(
   );
 
   // Clean Air Shield Readiness Score (0 to 100)
-  let score = 20; // Baseline awareness
-  score += Math.min(25, Math.round((inputs.shieldedHours / 12) * 25));
-  if (inputs.filtration === 'hepa') score += 25;
-  else if (inputs.filtration === 'diy_cr') score += 22;
-  if (inputs.wetMopping) score += 12;
-  if (inputs.draftSealed) score += 10;
+  let score = 18; // Baseline awareness
+  score += Math.min(24, Math.round((inputs.shieldedHours / 12) * 24));
+  if (inputs.filtration === 'hepa') score += 24;
+  else if (inputs.filtration === 'diy_cr') score += 21;
+  if (inputs.wetMopping) score += 11;
+  if (inputs.draftSealed) score += 9;
+  if (inputs.kitchenExhaust) score += 6;
   if (inputs.commute === 'wfh' || inputs.commute === 'metro') score += 8;
   else if (inputs.commute === 'carpool') score += 5;
 
@@ -82,13 +86,16 @@ export function calculateImpact(
 
   const readinessTips: string[] = [];
   if (inputs.filtration === 'none') {
-    readinessTips.push('Add a DIY Corsi-Rosenthal Box or HEPA filter to boost Readiness by +22 pts.');
+    readinessTips.push('Add a DIY Corsi-Rosenthal Box or HEPA filter to boost Readiness by +21 pts.');
   }
   if (!inputs.wetMopping) {
-    readinessTips.push('Switch from dry brooms to damp microfiber mopping (+12 pts) to stop settled soot resuspension.');
+    readinessTips.push('Switch from dry brooms to damp microfiber mopping (+11 pts) to stop settled soot resuspension.');
   }
   if (!inputs.draftSealed) {
-    readinessTips.push('Seal balcony/window crevices before 5 PM (+10 pts) to block <250m nocturnal smoke.');
+    readinessTips.push('Seal balcony/window crevices before 5 PM (+9 pts) to block <250m nocturnal smoke.');
+  }
+  if (!inputs.kitchenExhaust) {
+    readinessTips.push('Run kitchen exhaust 3 mins before cooking (+6 pts) to vent indoor PM spikes.');
   }
   if (inputs.shieldedHours < 8 && station.aqi > 250) {
     readinessTips.push('Shift morning/evening errands indoors so you shield at least 8 peak inversion hours.');

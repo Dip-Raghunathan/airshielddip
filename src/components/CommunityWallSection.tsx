@@ -216,13 +216,14 @@ export const CommunityWallSection: React.FC<CommunityWallSectionProps> = ({
         </form>
 
         {/* Community Feed */}
-        <div className="lg:col-span-8 space-y-4">
+        <div className="lg:col-span-8 space-y-4" aria-live="polite">
           {/* Interactive Filter Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div role="group" aria-label="Filter community actions" className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {CATEGORY_FILTERS.map((tab) => (
               <button
                 key={tab.value}
                 type="button"
+                aria-pressed={filter === tab.value}
                 onClick={() => setFilter(tab.value)}
                 className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   filter === tab.value
@@ -269,6 +270,7 @@ export const CommunityWallSection: React.FC<CommunityWallSectionProps> = ({
 
                     <button
                       type="button"
+                      aria-pressed={Boolean(post.cheeredByMe)}
                       onClick={() => onCheer(post.id)}
                       className={`min-h-[40px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         post.cheeredByMe

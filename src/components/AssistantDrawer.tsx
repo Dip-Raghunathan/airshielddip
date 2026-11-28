@@ -37,6 +37,15 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
     }
   }, [messages, sending]);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const sendMessage = async (text: string) => {
@@ -122,7 +131,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
       className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label={t.assistant.title}
+      aria-labelledby="assistant-drawer-title"
     >
       <div className="w-full max-w-lg bg-white h-full border-l border-slate-200 flex flex-col">
         {/* Header */}
@@ -132,7 +141,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
               <Sparkles className="w-4 h-4 text-teal-700" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-display font-bold text-slate-900">
+              <h2 id="assistant-drawer-title" className="text-base font-display font-bold text-slate-900">
                 {t.assistant.title}
               </h2>
               <p className="text-xs text-slate-500">{t.assistant.subtitle}</p>
@@ -147,12 +156,12 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
             aria-label="Close assistant"
             className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Messages Area */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F8FAFB]">
+        <div ref={scrollRef} aria-live="polite" className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#F8FAFB]">
           {messages.length === 0 && (
             <div className="space-y-3">
               <div className="bg-white border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 leading-relaxed">

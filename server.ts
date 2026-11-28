@@ -5,6 +5,10 @@ import dotenv from 'dotenv';
 import {
   AqiQuerySchema,
   ChatRequestSchema,
+  CommunityCheerSchema,
+  CommunityPostInputSchema,
+  LegacyChatRequestSchema,
+  LegacyRoutineRequestSchema,
   RoutineRequestSchema,
 } from './lib/validation/schemas.ts';
 import { getAqiReading } from './lib/aqi/openMeteo.ts';
@@ -19,7 +23,11 @@ import {
   cheerCommunityPost,
   getCommunityFeed,
 } from './lib/community/pledgeStore.ts';
-import type { FamilyProfile } from './lib/types.ts';
+import {
+  formatLegacyAssistantReply,
+  mapRoutineToLegacySlots,
+  normalizeLegacyFamilyProfile,
+} from './lib/http/adapters.ts';
 
 dotenv.config();
 
@@ -28,54 +36,15 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 
-/**
- * Normalizes legacy frontend FamilyProfile shapes into the canonical backend FamilyProfile.
- */
-function normalizeLegacyFamilyProfile(raw: Record<string, unknown>): FamilyProfile {
-  const familySize =
-    typeof raw.familySize === 'number' && Number.isFinite(raw.familySize)
-      ? Math.max(1, Math.min(15, Math.round(raw.familySize)))
-      : 4;
-  const hasInfants = Boolean(raw.hasInfants);
-  const hasElderly = Boolean(raw.hasElderly ?? raw.hasSeniors);
-  const conditions = Array.isArray(raw.conditions) ? raw.conditions : [];
-  const hasRespiratoryIssues = Boolean(
-    raw.hasRespiratoryIssues ?? conditions.length > 0
-  );
-
-  const rawCommute = String(raw.commuteMode ?? raw.defaultCommute ?? 'metro');
-  const commuteMode: FamilyProfile['commuteMode'] =
-    rawCommute === 'solo' || rawCommute === 'car_solo'
-      ? 'car_solo'
-      : rawCommute === 'carpool'
-      ? 'carpool'
-      : rawCommute === 'two_wheeler'
-      ? 'two_wheeler'
-      : rawCommute === 'bus'
-      ? 'bus'
-      : rawCommute === 'wfh'
-      ? 'wfh'
-      : 'metro';
-
-  const hasAirPurifier =
-    typeof raw.hasAirPurifier === 'boolean'
-      ? raw.hasAirPurifier
-      : raw.purifierOwnership !== 'none';
-
-  return {
-    familySize,
-    hasInfants,
-    hasElderly,
-    hasRespiratoryIssues,
-    commuteMode,
-    hasAirPurifier,
-    cookingFuel: 'lpg',
-    homeInsulation: 'standard',
-  };
-}
-
-async function startServer() {
+async function startServer(): Promise<void> {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -174,81 +143,53 @@ async function startServer() {
     }
   });
 
-  // Legacy-compatible UI endpoint: /api/routine/regenerate
+  // UI-compatible endpoint: /api/routine/regenerate
   app.post('/api/routine/regenerate', async (req, res) => {
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const stationObj = (body.station ?? {}) as Record<string, unknown>;
-    const rawProfile = (body.familyProfile ?? {}) as Record<string, unknown>;
+    const parsed = LegacyRoutineRequestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'Invalid routine regeneration payload.',
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
 
-    const locationId =
-      typeof stationObj.id === 'string' && stationObj.id.trim()
-        ? stationObj.id.trim()
-        : 'anand-vihar';
-    const language = typeof body.language === 'string' ? body.language : 'en';
-    const focusNote = typeof body.focusNote === 'string' ? body.focusNote : '';
-
+    const locationId = parsed.data.station?.id ?? 'anand-vihar';
     const reading = await getAqiReading(locationId);
     if (!reading) {
       res.status(404).json({ error: 'Station not found.' });
       return;
     }
 
-    const normalizedProfile = normalizeLegacyFamilyProfile(rawProfile);
+    const normalizedProfile = normalizeLegacyFamilyProfile(parsed.data.familyProfile);
     const { routine, source } = await generateCustomRoutine(
       reading.locationName,
       reading,
       normalizedProfile,
-      { language, focusNote }
+      {
+        language: parsed.data.language,
+        focusNote: parsed.data.focusNote,
+      }
     );
-
-    const slotKeys = [
-      'morning_inversion',
-      'commute_strategy',
-      'solar_ventilation',
-      'sunset_sealing',
-      'night_hygiene',
-    ] as const;
-
-    const slots = routine.map((item, idx) => ({
-      key: slotKeys[idx] ?? 'night_hygiene',
-      timeWindow: item.timeSlot,
-      title: item.activity,
-      statusLabel:
-        item.safetyLevel === 'danger'
-          ? 'Strict Shield'
-          : item.safetyLevel === 'safe'
-          ? 'Optimal Window'
-          : 'Caution',
-      riskTone:
-        item.safetyLevel === 'danger'
-          ? 'high'
-          : item.safetyLevel === 'safe'
-          ? 'safe'
-          : 'caution',
-      guidance: item.recommendation,
-      familyAdaptation: item.inversionRisk,
-      actionChecklist: [item.recommendation],
-    }));
 
     res.json({
       summaryNote: `Routine adapted for ${reading.locationName} (AQI ${reading.aqi}, source: ${source}).`,
-      slots,
+      slots: mapRoutineToLegacySlots(routine),
     });
   });
 
-  // Legacy-compatible UI endpoint: /api/chat
+  // UI-compatible endpoint: /api/chat
   app.post('/api/chat', async (req, res) => {
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const message = typeof body.message === 'string' ? body.message : '';
-    const stationObj = (body.station ?? {}) as Record<string, unknown>;
-    const rawProfile = (body.familyProfile ?? {}) as Record<string, unknown>;
-    const language = typeof body.language === 'string' ? body.language : 'en';
+    const parsed = LegacyChatRequestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'Invalid chat message payload.',
+        details: parsed.error.flatten(),
+      });
+      return;
+    }
 
-    const locationId =
-      typeof stationObj.id === 'string' && stationObj.id.trim()
-        ? stationObj.id.trim()
-        : 'anand-vihar';
-
+    const locationId = parsed.data.station?.id ?? 'anand-vihar';
     const reading = await getAqiReading(locationId);
     if (!reading) {
       res.status(404).json({ error: 'Station not found.' });
@@ -256,22 +197,14 @@ async function startServer() {
     }
 
     try {
-      const result = await askSmogAssistant(message, {
+      const result = await askSmogAssistant(parsed.data.message, {
         locationName: reading.locationName,
         aqiReading: reading,
-        familyProfile: normalizeLegacyFamilyProfile(rawProfile),
-        language,
+        familyProfile: normalizeLegacyFamilyProfile(parsed.data.familyProfile),
+        language: parsed.data.language,
       });
 
-      const formattedReply = [
-        result.answer,
-        '',
-        ...result.actionableSteps.map((s) => `• ${s}`),
-        '',
-        `Direct Impact: ${result.directImpactNote}`,
-      ].join('\n');
-
-      res.json({ reply: formattedReply });
+      res.json({ reply: formatLegacyAssistantReply(result) });
     } catch (err) {
       if (err instanceof PromptGuardrailError) {
         res.status(400).json({ error: err.message });
@@ -287,38 +220,27 @@ async function startServer() {
   });
 
   app.post('/api/community', (req, res) => {
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const author = typeof body.author === 'string' ? body.author.trim() : '';
-    const neighborhood =
-      typeof body.neighborhood === 'string' ? body.neighborhood.trim() : '';
-    const city = typeof body.city === 'string' ? body.city.trim() : '';
-    const category = typeof body.category === 'string' ? body.category : 'community';
-    const message = typeof body.message === 'string' ? body.message.trim() : '';
-    const impactNote =
-      typeof body.impactNote === 'string' ? body.impactNote.trim() : undefined;
-
-    if (!author || !neighborhood || !city || !message) {
+    const parsed = CommunityPostInputSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
       res.status(400).json({
         error: 'Please complete your name, neighborhood, city, and action message.',
+        details: parsed.error.flatten(),
       });
       return;
     }
 
-    const created = addCommunityPost({
-      author,
-      neighborhood,
-      city,
-      category,
-      message,
-      impactNote,
-    });
+    const created = addCommunityPost(parsed.data);
     res.status(201).json(created);
   });
 
   app.post('/api/community/:id/cheer', (req, res) => {
-    const id = String(req.params.id || '');
-    const action = req.body?.action === 'uncheer' ? 'uncheer' : 'cheer';
-    const result = cheerCommunityPost(id, action);
+    const parsed = CommunityCheerSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid cheer action.' });
+      return;
+    }
+
+    const result = cheerCommunityPost(req.params.id, parsed.data.action);
     if (!result) {
       res.status(404).json({ error: 'Community post not found.' });
       return;

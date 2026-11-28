@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Shield,
   BarChart3,
@@ -54,6 +54,7 @@ export default function App() {
     oneWayDistanceKm: 14,
     wetMopping: true,
     draftSealed: true,
+    kitchenExhaust: false,
   });
 
   const [activeHacks, setActiveHacks] = useState<Record<string, boolean>>({
@@ -148,6 +149,11 @@ export default function App() {
     void fetchLiveAqi(stationId);
   }, [stationId]);
 
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = t.dir;
+  }, [language, t.dir]);
+
   const baselineRoutineSlots = useMemo(
     () => buildPersonalizedRoutine(activeStation, familyProfile),
     [activeStation, familyProfile]
@@ -216,6 +222,8 @@ export default function App() {
         setImpactInputs((inp) => ({ ...inp, wetMopping: nextVal }));
       } else if (hackId === 'draft-sealing') {
         setImpactInputs((inp) => ({ ...inp, draftSealed: nextVal }));
+      } else if (hackId === 'kitchen-exhaust') {
+        setImpactInputs((inp) => ({ ...inp, kitchenExhaust: nextVal }));
       } else if (hackId === 'corsi-rosenthal') {
         setImpactInputs((inp) => ({
           ...inp,
@@ -324,12 +332,18 @@ export default function App() {
 
   return (
     <div dir={t.dir} className="min-h-screen flex flex-col bg-[#F8FAFB] text-slate-900 pb-20 md:pb-10">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-teal-700 focus:text-white focus:text-sm focus:font-semibold"
+      >
+        Skip to main content
+      </a>
       {/* Top Bar Contract: 1 row, 3 separated zones on desktop */}
       <header className="bg-white border-b border-slate-200 md:sticky md:top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <a
-            href="#top"
+            href="#main-content"
             onClick={(e) => {
               e.preventDefault();
               setActiveSection('shield');
@@ -412,7 +426,7 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 focus:outline-none">
         {/* Workspace Toolbar: Dual-Lens Switcher + Regional Language Selector */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           {/* Dual-Lens Primary Toggle */}
@@ -452,11 +466,12 @@ export default function App() {
           {/* Regional Language Switcher */}
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <Globe className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
-            <div className="inline-flex items-center p-1 bg-white border border-slate-200 rounded-xl">
+            <div role="group" aria-label="Language selection" className="inline-flex items-center p-1 bg-white border border-slate-200 rounded-xl">
               {(['en', 'hi', 'bn'] as LanguageCode[]).map((code) => (
                 <button
                   key={code}
                   type="button"
+                  aria-pressed={language === code}
                   onClick={() => setLanguage(code)}
                   className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     language === code

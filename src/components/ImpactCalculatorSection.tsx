@@ -127,11 +127,12 @@ export const ImpactCalculatorSection: React.FC<ImpactCalculatorSectionProps> = (
               <div className="text-sm font-medium text-slate-800 mb-2">
                 Indoor Air Filtration Method
               </div>
-              <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
+              <div role="group" aria-label="Indoor Air Filtration Method" className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
                 {FILTRATION_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={inputs.filtration === opt.value}
                     onClick={() => onChangeInputs({ ...inputs, filtration: opt.value })}
                     className={`min-h-[42px] px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap truncate cursor-pointer ${
                       inputs.filtration === opt.value
@@ -150,11 +151,12 @@ export const ImpactCalculatorSection: React.FC<ImpactCalculatorSectionProps> = (
               <div className="text-sm font-medium text-slate-800 mb-2">
                 Daily Transit Choice
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-xl">
+              <div role="group" aria-label="Daily Transit Choice" className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-xl">
                 {COMMUTE_OPTIONS.map((opt) => (
                   <button
                     key={opt.value}
                     type="button"
+                    aria-pressed={inputs.commute === opt.value}
                     onClick={() => onChangeInputs({ ...inputs, commute: opt.value })}
                     className={`min-h-[42px] px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap truncate cursor-pointer ${
                       inputs.commute === opt.value
@@ -168,10 +170,11 @@ export const ImpactCalculatorSection: React.FC<ImpactCalculatorSectionProps> = (
               </div>
             </div>
 
-            {/* Cleaning & Sealing Checkboxes */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            {/* Cleaning, Sealing & Exhaust Checkboxes */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <button
                 type="button"
+                aria-pressed={inputs.wetMopping}
                 onClick={() => onChangeInputs({ ...inputs, wetMopping: !inputs.wetMopping })}
                 className={`min-h-[48px] px-4 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                   inputs.wetMopping
@@ -184,16 +187,18 @@ export const ImpactCalculatorSection: React.FC<ImpactCalculatorSectionProps> = (
                   <div className="text-xs text-slate-500">Instead of dry broom sweeping</div>
                 </div>
                 <span
+                  aria-hidden="true"
                   className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                     inputs.wetMopping ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white'
                   }`}
                 >
-                  {inputs.wetMopping && <Check className="w-4 h-4" aria-hidden="true" />}
+                  {inputs.wetMopping && <Check className="w-4 h-4" />}
                 </span>
               </button>
 
               <button
                 type="button"
+                aria-pressed={inputs.draftSealed}
                 onClick={() => onChangeInputs({ ...inputs, draftSealed: !inputs.draftSealed })}
                 className={`min-h-[48px] px-4 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                   inputs.draftSealed
@@ -206,11 +211,38 @@ export const ImpactCalculatorSection: React.FC<ImpactCalculatorSectionProps> = (
                   <div className="text-xs text-slate-500">Window tracks & door stoppers</div>
                 </div>
                 <span
+                  aria-hidden="true"
                   className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                     inputs.draftSealed ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white'
                   }`}
                 >
-                  {inputs.draftSealed && <Check className="w-4 h-4" aria-hidden="true" />}
+                  {inputs.draftSealed && <Check className="w-4 h-4" />}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={Boolean(inputs.kitchenExhaust)}
+                onClick={() =>
+                  onChangeInputs({ ...inputs, kitchenExhaust: !inputs.kitchenExhaust })
+                }
+                className={`min-h-[48px] px-4 py-2.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                  inputs.kitchenExhaust
+                    ? 'bg-teal-50/70 border-teal-300 text-slate-900'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <div>
+                  <div className="text-sm font-semibold">Kitchen Exhaust</div>
+                  <div className="text-xs text-slate-500">Vent cooking fumes</div>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
+                    inputs.kitchenExhaust ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white'
+                  }`}
+                >
+                  {inputs.kitchenExhaust && <Check className="w-4 h-4" />}
                 </span>
               </button>
             </div>
@@ -219,8 +251,8 @@ export const ImpactCalculatorSection: React.FC<ImpactCalculatorSectionProps> = (
           {/* Right Readiness Score Ring */}
           <div className="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col justify-between">
             <div className="flex items-center gap-4">
-              <div className="relative w-24 h-24 shrink-0">
-                <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+              <div className="relative w-24 h-24 shrink-0" role="status" aria-label={`Clean Air Shield Readiness ${results.readinessScore} out of 100`}>
+                <svg aria-hidden="true" className="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
                   <circle
                     cx="50"
                     cy="50"

@@ -134,6 +134,7 @@ export const HacksLabSection: React.FC<HacksLabSectionProps> = ({
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                   <button
                     type="button"
+                    aria-expanded={isExpanded}
                     onClick={() => setExpandedId(isExpanded ? '' : hack.id)}
                     className="min-h-[44px] px-3 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
@@ -147,6 +148,7 @@ export const HacksLabSection: React.FC<HacksLabSectionProps> = ({
 
                   <button
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => onToggleHack(hack.id)}
                     className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isActive
